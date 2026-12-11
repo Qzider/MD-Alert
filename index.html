@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ทดสอบดึง User ID</title>
-  <script charset="utf-8" src="https://line-scdn.net"></script>
   <style>
     body { font-family: sans-serif; padding: 20px; text-align: center; background: #f5f5f5; }
     .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); max-width: 400px; margin: auto; }
@@ -23,8 +22,22 @@
 </div>
 
 <script>
-  // ใส่รหัส LIFF ID ของคุณตรงนี้ (เช่น "2001234567-AbCdEfGh")
+  // 1. ใส่รหัส LIFF ID ของคุณตรงนี้ (เช่น "2001234567-AbCdEfGh")
   const LIFF_ID = "2013121356-xrP8BTdI";
+
+  // 2. โหลดสคริปต์ LIFF SDK อัตโนมัติ (ป้องกันลิงก์โดนตัด)
+  const sdkScript = document.createElement("script");
+  sdkScript.src = "https://" + "static.line-scdn.net" + "/liff/edge/2/sdk.js";
+  sdkScript.onload = startLiff;
+  sdkScript.onerror = () => showError("โหลดไฟล์ LIFF SDK ไม่สำเร็จ กรุณาเช็กอินเทอร์เน็ต");
+  document.head.appendChild(sdkScript);
+
+  function showError(msg) {
+    document.getElementById("name").innerText = "เกิดข้อผิดพลาด";
+    const errBox = document.getElementById("err");
+    errBox.style.display = "block";
+    errBox.innerText = msg;
+  }
 
   async function startLiff() {
     try {
@@ -45,14 +58,9 @@
       uidBox.innerText = "User ID ของคุณคือ:\n" + profile.userId;
 
     } catch (error) {
-      document.getElementById("name").innerText = "เกิดข้อผิดพลาด";
-      const errBox = document.getElementById("err");
-      errBox.style.display = "block";
-      errBox.innerText = error.message;
+      showError(error.message);
     }
   }
-
-  startLiff();
 </script>
 
 </body>
