@@ -3,40 +3,67 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ทดสอบดึง User ID</title>
+  <title>ลงทะเบียนใช้งานระบบ</title>
   <style>
-    body { font-family: sans-serif; padding: 20px; text-align: center; background: #f5f5f5; }
-    .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); max-width: 400px; margin: auto; }
-    img { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; background: #eee; }
-    .uid-box { background: #eef9f1; border: 1px solid #06C755; padding: 12px; border-radius: 8px; margin-top: 15px; word-break: break-all; font-weight: bold; color: #058a3b; }
-    .err-box { background: #fce8e6; color: #d93025; padding: 12px; border-radius: 8px; margin-top: 15px; display: none; }
+    body { font-family: sans-serif; padding: 20px; max-width: 400px; margin: auto; background: #f5f5f5; }
+    .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .profile { text-align: center; margin-bottom: 15px; }
+    .profile img { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; background: #eee; }
+    input, select { width: 100%; padding: 10px; margin: 8px 0 16px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 15px; }
+    button { width: 100%; padding: 12px; background: #06C755; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold; }
+    button:disabled { background: #aaa; cursor: not-allowed; }
+    .uid-text { font-size: 12px; color: #888; word-break: break-all; }
+    .err-box { background: #fce8e6; color: #d93025; padding: 10px; border-radius: 5px; margin-bottom: 15px; display: none; font-size: 13px; }
   </style>
 </head>
 <body>
 
 <div class="card">
-  <img id="pic" src="https://flaticon.com" alt="Profile">
-  <h2 id="name">กำลังโหลดข้อมูล...</h2>
-  <div id="uid" class="uid-box" style="display:none;"></div>
   <div id="err" class="err-box"></div>
+
+  <div class="profile">
+    <img id="pic" src="https://flaticon.com" alt="Profile">
+    <h3 id="name">กำลังโหลดข้อมูล...</h3>
+    <p class="uid-text" id="uid"></p>
+  </div>
+
+  <form id="regForm">
+    <label>ชื่อ - นามสกุลจริง</label>
+    <input type="text" id="fullName" placeholder="เช่น สมชาย ใจดี" required>
+
+    <label>ตำแหน่ง / บทบาทในระบบ</label>
+    <select id="department" required>
+      <option value="MD">MD (ผู้บริหาร)</option>
+      <option value="STAFF">ทีมต้อนรับ / เลขา (ผู้เตรียมการ)</option>
+      <option value="USER">พนักงานทั่วไป</option>
+    </select>
+
+    <button type="submit" id="submitBtn" disabled>บันทึกข้อมูลลงทะเบียน</button>
+  </form>
 </div>
 
 <script>
-  // 1. ใส่รหัส LIFF ID ของคุณตรงนี้ (เช่น "2001234567-AbCdEfGh")
+  // ==========================================
+  // แก้ไข 2 บรรทัดนี้ให้เป็นของคุณ
+  // ==========================================
   const LIFF_ID = "2013121356-xrP8BTdI";
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbzZfmXtzr3hIJlWErv8eildlxPNRIlMMlGZtCTM_yoynIzHR0EtW5SPWdR50Rgr_dN5/exec";
+  // ==========================================
 
-  // 2. โหลดสคริปต์ LIFF SDK อัตโนมัติ (ป้องกันลิงก์โดนตัด)
+  let userProfile = {};
+
+  // โหลด LIFF SDK แบบต่อข้อความป้องกันระบบตัดลิงก์
   const sdkScript = document.createElement("script");
   sdkScript.src = "https://" + "static.line-scdn.net" + "/liff/edge/2/sdk.js";
   sdkScript.onload = startLiff;
-  sdkScript.onerror = () => showError("โหลดไฟล์ LIFF SDK ไม่สำเร็จ กรุณาเช็กอินเทอร์เน็ต");
+  sdkScript.onerror = () => showError("โหลดไฟล์ LIFF SDK ไม่สำเร็จ");
   document.head.appendChild(sdkScript);
 
   function showError(msg) {
-    document.getElementById("name").innerText = "เกิดข้อผิดพลาด";
     const errBox = document.getElementById("err");
     errBox.style.display = "block";
-    errBox.innerText = msg;
+    errBox.innerText = "แจ้งเตือน: " + msg;
+    document.getElementById("name").innerText = "เกิดข้อผิดพลาด";
   }
 
   async function startLiff() {
@@ -48,19 +75,51 @@
         return;
       }
 
-      const profile = await liff.getProfile();
+      userProfile = await liff.getProfile();
       
-      if (profile.pictureUrl) document.getElementById("pic").src = profile.pictureUrl;
-      document.getElementById("name").innerText = profile.displayName;
-      
-      const uidBox = document.getElementById("uid");
-      uidBox.style.display = "block";
-      uidBox.innerText = "User ID ของคุณคือ:\n" + profile.userId;
+      if (userProfile.pictureUrl) document.getElementById("pic").src = userProfile.pictureUrl;
+      document.getElementById("name").innerText = userProfile.displayName;
+      document.getElementById("uid").innerText = "ID: " + userProfile.userId;
+      document.getElementById("submitBtn").disabled = false;
 
     } catch (error) {
       showError(error.message);
     }
   }
+
+  document.getElementById("regForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+    btn.innerText = "กำลังบันทึกข้อมูล...";
+
+    const payload = {
+      userId: userProfile.userId,
+      displayName: userProfile.displayName,
+      fullName: document.getElementById("fullName").value.trim(),
+      department: document.getElementById("department").value
+    };
+
+    try {
+      await fetch(GAS_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      alert("ลงทะเบียนสำเร็จ!");
+      if (liff.isInClient()) {
+        liff.closeWindow();
+      } else {
+        btn.innerText = "บันทึกสำเร็จ";
+      }
+    } catch (error) {
+      alert("เกิดข้อผิดพลาด: " + error.message);
+      btn.disabled = false;
+      btn.innerText = "บันทึกข้อมูลลงทะเบียน";
+    }
+  });
 </script>
 
 </body>
